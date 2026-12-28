@@ -1,0 +1,10 @@
+CREATE DATABASE IF NOT EXISTS inventaris_umkm; USE inventaris_umkm;
+CREATE TABLE users(id_user INT AUTO_INCREMENT PRIMARY KEY,nama_lengkap VARCHAR(100),username VARCHAR(50) UNIQUE,password_hash VARCHAR(255),role ENUM('admin','kasir'),status_aktif TINYINT DEFAULT 1);
+CREATE TABLE categories(id_kategori INT AUTO_INCREMENT PRIMARY KEY,nama_kategori VARCHAR(100),deskripsi VARCHAR(255));
+CREATE TABLE products(id_barang INT AUTO_INCREMENT PRIMARY KEY,kode_sku VARCHAR(50) UNIQUE,nama_barang VARCHAR(100),id_kategori INT,satuan VARCHAR(20),harga_jual DECIMAL(12,2),stok_total INT DEFAULT 0,batas_min_rop INT DEFAULT 0,FOREIGN KEY(id_kategori) REFERENCES categories(id_kategori));
+CREATE TABLE stock_batches(id_batch INT AUTO_INCREMENT PRIMARY KEY,id_barang INT,tanggal_masuk DATE,jumlah_masuk INT,sisa_stok_batch INT,harga_beli_satuan DECIMAL(12,2),pemasok VARCHAR(100),FOREIGN KEY(id_barang) REFERENCES products(id_barang));
+CREATE TABLE customers(id_pelanggan INT AUTO_INCREMENT PRIMARY KEY,kode_pelanggan VARCHAR(20) UNIQUE,nama_pelanggan VARCHAR(100),no_telepon VARCHAR(20),alamat VARCHAR(255));
+CREATE TABLE sales(id_transaksi INT AUTO_INCREMENT PRIMARY KEY,no_faktur VARCHAR(30) UNIQUE,tanggal DATETIME,id_user INT,id_pelanggan INT NULL,total_bayar DECIMAL(12,2),uang_dibayar DECIMAL(12,2),FOREIGN KEY(id_user) REFERENCES users(id_user),FOREIGN KEY(id_pelanggan) REFERENCES customers(id_pelanggan));
+CREATE TABLE sale_details(id INT AUTO_INCREMENT PRIMARY KEY,id_transaksi INT,id_batch INT,qty INT,harga_jual DECIMAL(12,2),hpp_satuan DECIMAL(12,2),FOREIGN KEY(id_transaksi) REFERENCES sales(id_transaksi),FOREIGN KEY(id_batch) REFERENCES stock_batches(id_batch));
+CREATE TABLE adjustments(id INT AUTO_INCREMENT PRIMARY KEY,id_barang INT,tanggal DATETIME,qty INT,alasan VARCHAR(255));
+INSERT INTO categories(nama_kategori,deskripsi) VALUES('Minuman','Minuman kemasan'),('Makanan','Makanan ringan');
