@@ -4,6 +4,9 @@ function form($aksi, $isi, $tombol = 'Simpan') {
 }
 function in($n, $l, $t = 'text') { return "<label>$l<input name=\"$n\" type=\"$t\" required".($t=='number'?' min="0"':'').'></label>'; }
 function sel($n, $l, $opsi) { $h = "<label>$l<select name=\"$n\">"; foreach ($opsi as $k => $v) $h .= '<option value="'.e($k).'">'.e($v).'</option>'; return $h.'</select></label>'; }
+function cari() {
+    return '<input type="search" class="np" placeholder="Cari SKU atau nama" onkeydown="if(event.key===\'Enter\')event.preventDefault()" oninput="for(const r of document.querySelectorAll(\'main tr\'))if(r.querySelector(\'td\'))r.hidden=!r.textContent.toLowerCase().includes(this.value.toLowerCase())">';
+}
 function tabel($head, $data) {
     echo '<div class="s"><table><tr>'; foreach ($head as $h) echo "<th>$h</th>"; echo '</tr>';
     foreach ($data as $r) { echo '<tr>'; foreach ($r as $c) echo '<td>'.e($c).'</td>'; echo '</tr>'; }
@@ -33,13 +36,15 @@ case 'dashboard':
 case 'barang':
     echo '<h2>Barang &amp; Kategori</h2>'; form('kategori', in('nama','Kategori baru'));
     form('barang', in('sku','SKU').in('nama','Nama').sel('kategori','Kategori',array_column(rows('SELECT * FROM categories'),'nama_kategori','id_kategori')).in('satuan','Satuan').in('harga','Harga jual','number').in('rop','Batas ROP','number'));
+    echo '<h3>Ubah Harga dan Batas ROP</h3>'; form('ubah', sel('barang','Barang',$barang).in('harga','Harga baru','number').in('rop','Batas ROP baru','number'));
+    echo cari();
     tabel(['SKU','Nama','Satuan','Harga','Stok','ROP'], rows('SELECT kode_sku,nama_barang,satuan,harga_jual,stok_total,batas_min_rop FROM products')); break;
 case 'stok':
     echo '<h2>Stok Masuk</h2>'; form('masuk', sel('barang','Barang',$barang).in('tanggal','Tanggal','date').in('qty','Jumlah','number').in('beli','Harga beli','number').in('pemasok','Pemasok'));
     echo '<h3>Penyesuaian Stok Keluar</h3>'; form('keluar', sel('barang','Barang',$barang).in('qty','Jumlah','number').in('alasan','Alasan'));
     tabel(['Barang','Tgl masuk','Masuk','Sisa','Harga beli'], rows('SELECT p.nama_barang,b.tanggal_masuk,b.jumlah_masuk,b.sisa_stok_batch,b.harga_beli_satuan FROM stock_batches b JOIN products p USING(id_barang) ORDER BY b.tanggal_masuk')); break;
 case 'pos':
-    echo '<h2>Kasir</h2>'; $isi = '<div class="s" style="width:100%"><table><tr><th>Barang</th><th>Harga</th><th>Stok</th><th>Qty</th></tr>';
+    echo '<h2>Kasir</h2>'; $isi = cari().'<div class="s" style="width:100%"><table><tr><th>Barang</th><th>Harga</th><th>Stok</th><th>Qty</th></tr>';
     foreach (rows('SELECT * FROM products WHERE stok_total>0 ORDER BY nama_barang') as $p) $isi .= '<tr><td>'.e($p['kode_sku'].' - '.$p['nama_barang']).'</td><td>'.rp($p['harga_jual']).'</td><td>'.$p['stok_total'].'</td><td><input type="number" min="0" max="'.$p['stok_total'].'" name="qty['.$p['id_barang'].']"></td></tr>';
     $isi .= '</table></div>'.sel('pelanggan','Pelanggan',['0'=>'Pelanggan Umum'] + array_column(rows('SELECT * FROM customers'),'nama_pelanggan','id_pelanggan')).in('bayar','Uang dibayar','number');
     form('jual', $isi, 'Bayar'); break;
