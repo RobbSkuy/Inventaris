@@ -22,16 +22,45 @@ if ($page === 'laporan') {
     }
 }
 ?><!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inventaris UMKM</title>
-<style>body{font:15px Arial;margin:0;background:#f5f6f8}nav{background:#1f3a5f;padding:12px;display:flex;gap:14px;flex-wrap:wrap}nav a{color:#fff}nav form{margin:0 0 0 auto;padding:0;background:none}main{max-width:900px;margin:auto;padding:16px}form{background:#fff;padding:12px;margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:end}label{display:flex;flex-direction:column;font-size:13px}table{width:100%;border-collapse:collapse;background:#fff}td,th{border:1px solid #ddd;padding:6px;text-align:left}.s{overflow-x:auto}.m{background:#fff3cd;padding:8px}@media print{nav,.np{display:none}}</style>
+<style>
+:root{--c:#4f46e5;--t:#1e293b;--m:#64748b;--l:#e2e8f0}
+*{box-sizing:border-box}body{font:14px "Segoe UI",system-ui,Arial,sans-serif;margin:0;background:#f4f6fb;color:var(--t)}
+nav{position:fixed;inset:0 auto 0 0;width:220px;background:#111827;padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+nav b{color:#fff;font-size:17px;padding:0 12px 18px}nav a{color:#cbd5e1;text-decoration:none;padding:10px 12px;border-radius:8px}
+nav a:hover{background:#1f2937}nav a.on{background:var(--c);color:#fff}
+nav form{margin:auto 0 0;padding:0;background:none;box-shadow:none}nav button{width:100%;background:#374151}
+main{margin-left:220px;padding:28px;max-width:1100px}h2{margin:0 0 18px;font-size:24px}h3{margin:24px 0 10px;font-size:16px}
+form,.card,.s{background:#fff;border-radius:12px;box-shadow:0 1px 3px #0f172a1a}
+form{padding:16px;margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--m)}
+input,select{font:inherit;padding:9px 11px;border:1px solid var(--l);border-radius:8px;background:#fff;min-width:150px}
+input:focus,select:focus{outline:2px solid var(--c);border-color:transparent}
+input[type=search]{width:100%;max-width:340px;margin-bottom:12px}
+button{font:600 14px inherit;font-family:inherit;padding:10px 18px;border:0;border-radius:8px;background:var(--c);color:#fff;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+.s{overflow-x:auto;margin-bottom:16px}table{width:100%;border-collapse:collapse}
+th{background:#f8fafc;color:var(--m);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+td,th{padding:11px 14px;border-bottom:1px solid var(--l);text-align:left}tr:hover td{background:#f5f7ff}
+td input{min-width:80px;width:90px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.card{padding:18px;color:var(--m)}.card b{display:block;font-size:26px;color:var(--t);margin-top:6px}
+.m{background:#eef2ff;border-left:4px solid var(--c);padding:12px 14px;border-radius:8px}
+.login{margin:8vh auto;max-width:380px;padding:20px}.login h2{text-align:center}
+.login form{flex-direction:column;align-items:stretch;padding:24px}
+@media(max-width:700px){nav{position:static;width:auto;flex-direction:row;flex-wrap:wrap}nav b{width:100%}main{margin:0;padding:14px}.login{margin:5vh auto}}
+@media print{nav,.np{display:none}body{background:#fff}main{margin:0}.s{box-shadow:none}}
+</style>
 <?php
-if ($u) { echo '<nav>'; foreach ($menu as $k => $v) if ($u['role']=='admin' || !in_array($k,['barang','stok','laporan','pengguna'])) echo "<a href=\"?p=$k\">$v</a>"; form('logout','','Logout'); echo '</nav>'; }
-echo '<main>'; if ($msg) echo '<p class="m">'.e($msg).'</p>';
+if ($u) { echo '<nav><b>Inventaris UMKM</b>'; foreach ($menu as $k => $v) if ($u['role']=='admin' || !in_array($k,['barang','stok','laporan','pengguna'])) echo '<a href="?p='.$k.'"'.($page===$k?' class="on"':'').">$v</a>"; form('logout','','Logout'); echo '</nav>'; }
+echo $u ? '<main>' : '<main class="login">'; if ($msg) echo '<p class="m">'.e($msg).'</p>';
 $barang = $u ? array_column(rows('SELECT id_barang,nama_barang FROM products ORDER BY nama_barang'),'nama_barang','id_barang') : [];
 switch ($page) {
 case 'login': echo '<h2>Login</h2>'; form('login', in('username','Username').in('password','Password','password'), 'Masuk'); break;
 case 'dashboard':
     $h = rows('SELECT COUNT(*) n,COALESCE(SUM(total_bayar),0) t FROM sales WHERE DATE(tanggal)=CURDATE()')[0];
-    echo '<h2>Dashboard</h2><p>Omzet hari ini: <b>'.rp($h['t']).'</b> | Transaksi: <b>'.$h['n'].'</b> | Jenis barang: <b>'.count($barang).'</b></p><h3>Stok perlu dipesan (ROP)</h3>';
+    echo '<h2>Dashboard</h2><div class="cards">';
+    foreach (['Omzet hari ini'=>rp($h['t']), 'Transaksi hari ini'=>$h['n'], 'Jenis barang'=>count($barang)] as $l=>$v) echo '<div class="card">'.$l.'<b>'.e($v).'</b></div>';
+    echo '</div><h3>Stok perlu dipesan (ROP)</h3>';
     tabel(['SKU','Barang','Stok','Batas ROP'], rows('SELECT kode_sku,nama_barang,stok_total,batas_min_rop FROM products WHERE stok_total<=batas_min_rop')); break;
 case 'barang':
     echo '<h2>Barang &amp; Kategori</h2>'; form('kategori', in('nama','Kategori baru'));
